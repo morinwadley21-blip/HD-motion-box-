@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HD VIDEO BOX — Player</title>
+  <style>
+    :root {
+      --bg: #08080b;
+      --surface: #121217;
+      --fg: #f3f3f5;
+      --muted: #9a9aa6;
+      --faint: #6e6e7a;
+      --primary: #6ec4e0;
+      --border: #26262e;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: Outfit, ui-sans-serif, system-ui, sans-serif;
+    }
+    .page {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .mark {
+      width: 36px;
+      height: 36px;
+    }
+    .brand-name {
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      font-size: 1.2rem;
+    }
+    .brand-name span { color: var(--primary); }
+    .tag {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    .player {
+      position: relative;
+      background: #000;
+      border-radius: 14px;
+      overflow: hidden;
+      aspect-ratio: 16 / 9;
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #000;
+    }
+    .big-play {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: transparent;
+      border: 0;
+      cursor: pointer;
+    }
+    .big-play span {
+      width: 72px;
+      height: 72px;
+      border-radius: 999px;
+      background: #f3f3f5;
+      color: #08080b;
+      display: grid;
+      place-items: center;
+    }
+    .bar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 40px 12px 10px;
+      background: linear-gradient(to top, rgba(8,8,11,.92), transparent);
+      opacity: 1;
+      transition: opacity .2s;
+    }
+    .player.hide-ui .bar { opacity: 0; }
+    .player.hide-ui .big-play { display: none; }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 6px;
+    }
+    .row button {
+      width: 36px;
+      height: 36px;
+      border: 0;
+      background: transparent;
+      color: var(--fg);
+      cursor: pointer;
+      border-radius: 8px;
+    }
+    .row button:hover { background: rgba(243,243,245,.1); }
+    .time {
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      margin-left: 8px;
+    }
+    .spacer { flex: 1; }
+    .menu {
+      position: absolute;
+      right: 12px;
+      bottom: 56px;
+      width: 180px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      display: none;
+    }
+    .menu.open { display: block; }
+    .menu p {
+      margin: 0;
+      padding: 6px 8px;
+      font-size: 11px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--faint);
+    }
+    .menu button {
+      width: 100%;
+      text-align: left;
+      border: 0;
+      background: transparent;
+      color: var(--fg);
+      padding: 8px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .menu button:hover, .menu button.active { color: var(--primary); background: rgba(243,243,245,.08); }
+    .meta { margin-top: 18px; }
+    .meta h1 {
+      margin: 0 0 6px;
+      font-size: 1.6rem;
+    }
+    .meta p { margin: 0; color: var(--muted); font-size: .95rem; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="8" fill="#1a1a22"/>
+        <rect x="1" y="1" width="30" height="30" rx="7" fill="none" stroke="#6ec4e0" stroke-width="1.4"/>
+        <path d="M13 10.5v11l10-5.5z" fill="#6ec4e0"/>
+      </svg>
+      <div class="brand-name">HD <span>VIDEO</span> BOX</div>
+    </div>
+    <p class="tag">Your Videos. Your Audience. Your Revenue.</p>
+
+    <div class="player" id="box">
+      <video id="video" playsinline poster="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/Sintel.jpg">
+        <source id="src" src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4" type="video/mp4" />
+      </video>
+      <button class="big-play" id="bigPlay" aria-label="Play">
+        <span>
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        </span>
+      </button>
+      <div class="bar" id="bar">
+        <input type="range" id="seek" min="0" max="1" step="0.05" value="0" aria-label="Seek" />
+        <div class="row">
+          <button type="button" id="playBtn" aria-label="Play">▶</button>
+          <button type="button" id="muteBtn" aria-label="Mute">🔊</button>
+          <input type="range" id="vol" min="0" max="1" step="0.02" value="1" style="width:90px" aria-label="Volume" />
+          <span class="time" id="time">0:00 / 0:00</span>
+          <span class="spacer"></span>
+          <button type="button" id="settingsBtn" aria-label="Settings">⚙</button>
+          <button type="button" id="pipBtn" aria-label="Picture in picture">⧉</button>
+          <button type="button" id="fsBtn" aria-label="Fullscreen">⛶</button>
+        </div>
+      </div>
+      <div class="menu" id="menu">
+        <p>Speed</p>
+        <button data-speed="0.5">0.5×</button>
+        <button data-speed="1" class="active">Normal</button>
+        <button data-speed="1.25">1.25×</button>
+        <button data-speed="1.5">1.5×</button>
+        <button data-speed="2">2×</button>
+        <p>Quality</p>
+        <button class="active">Auto · HD</button>
+        <p style="text-transform:none;letter-spacing:0;font-size:10px;padding:4px 8px;">Extra renditions need a connected transcoder. This demo plays the HD master.</p>
+      </div>
+    </div>
+
+    <div class="meta">
+      <h1>Sintel</h1>
+      <p>Aurora Lens · Catalog sample · HD master</p>
+    </div>
+  </div>
+
+  <script>
+    const video = document.getElementById("video");
+    const box = document.getElementById("box");
+    const seek = document.getElementById("seek");
+    const time = document.getElementById("time");
+    const playBtn = document.getElementById("playBtn");
+    const bigPlay = document.getElementById("bigPlay");
+    const muteBtn = document.getElementById("muteBtn");
+    const vol = document.getElementById("vol");
+    const menu = document.getElementById("menu");
+    let hideTimer;
+
+    const fmt = (s) => {
+      s = Math.max(0, Math.floor(s || 0));
+      const m = Math.floor(s / 60);
+      const sec = String(s % 60).padStart(2, "0");
+      const h = Math.floor(m / 60);
+      return h ? `${h}:${String(m % 60).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
+    };
+
+    const toggle = () => video.paused ? video.play() : video.pause();
+
+    const bump = () => {
+      box.classList.remove("hide-ui");
+      clearTimeout(hideTimer);
+      if (!video.paused) hideTimer = setTimeout(() => box.classList.add("hide-ui"), 2200);
+    };
+
+    video.addEventListener("play", () => {
+      playBtn.textContent = "❚❚";
+      bigPlay.style.display = "none";
+      bump();
+    });
+    video.addEventListener("pause", () => {
+      playBtn.textContent = "▶";
+      bigPlay.style.display = "grid";
+      box.classList.remove("hide-ui");
+    });
+    video.addEventListener("timeupdate", () => {
+      seek.max = video.duration || 1;
+      seek.value = video.currentTime;
+      time.textContent = `${fmt(video.currentTime)} / ${fmt(video.duration)}`;
+    });
+    video.addEventListener("click", toggle);
+    box.addEventListener("mousemove", bump);
+
+    playBtn.onclick = toggle;
+    bigPlay.onclick = toggle;
+    seek.oninput = () => { video.currentTime = Number(seek.value); };
+    muteBtn.onclick = () => {
+      video.muted = !video.muted;
+      muteBtn.textContent = video.muted ? "🔇" : "🔊";
+    };
+    vol.oninput = () => {
+      video.volume = Number(vol.value);
+      video.muted = video.volume === 0;
+    };
+    document.getElementById("settingsBtn").onclick = () => menu.classList.toggle("open");
+    document.getElementById("pipBtn").onclick = () => video.requestPictureInPicture?.();
+    document.getElementById("fsBtn").onclick = () => {
+      if (!document.fullscreenElement) box.requestFullscreen();
+      else document.exitFullscreen();
+    };
+    menu.querySelectorAll("[data-speed]").forEach((btn) => {
+      btn.onclick = () => {
+        video.playbackRate = Number(btn.dataset.speed);
+        menu.querySelectorAll("[data-speed]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        menu.classList.remove("open");
+      };
+    });
+    window.addEventListener("keydown", (e) => {
+      if (["INPUT", "TEXTAREA"].includes(e.target.tagName)) return;
+      if (e.key === " " || e.key === "k") { e.preventDefault(); toggle(); }
+      if (e.key === "f") box.requestFullscreen();
+      if (e.key === "m") video.muted = !video.muted;
+      if (e.key === "ArrowRight") video.currentTime += 5;
+      if (e.key === "ArrowLeft") video.currentTime -= 5;
+    });
+  </script>
+</body>
+</html>
